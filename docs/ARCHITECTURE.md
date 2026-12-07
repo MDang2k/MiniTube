@@ -1,0 +1,93 @@
+# Architecture
+
+Whiteboard with the diagram: https://claude.ai/artifact/J4UqnYMb3tRP1eyTb7shKm
+
+## Services
+
+| Service | Owns | Talks to |
+|---|---|---|
+| **Gateway** (YARP) | nothing | routes `/api/auth/*` → Identity, `/api/videos/*` → Catalog, `/media/*` → Azurite `media` container, everything else → frontend |
+| **Identity** | `identity_db` (users) | nobody. Signs JWTs with an RSA private key and publishes the public key at `/.well-known/jwks.json` |
+| **Catalog** | `catalog_db` (videos) | Azurite (creates SAS upload URLs), RabbitMQ (sends commands, consumes events). Validates JWTs with Identity's public key. |
+| **Transcoder** | nothing (stateless) | RabbitMQ (consumes commands, publishes events), Azurite (reads originals, writes renditions) |
+| **Frontend** | nothing | only the gateway |
+
+Rules that make this microservices and not a distributed monolith:
+- A service reads and writes **only its own database**. No shared tables, no cross-database queries.
+- **No synchronous calls between services while handling a request.** Catalog never calls Identity: it validates tokens with the cached public key and copies `sub` and `name` from the token into its own `Videos` rows.
+- Work that crosses services goes over **RabbitMQ**: commands (one receiver) and events (anyone may subscribe).
+- Sending a message and changing the database happen in **one transaction**, using Wolverine's outbox on Postgres.
+
+## Upload flow
+
+1. `POST /api/videos` (Catalog): creates the video row with status `PendingUpload` and returns a write-only SAS URL for `uploads/{videoId}` that expires after 15 minutes.
+2. The browser `PUT`s the file **directly to Azurite** with that URL. The file never passes through our services.
+3. `POST /api/videos/{id}/uploaded` (Catalog): checks that the blob exists, sets status to `Queued`, and sends `TranscodeVideo` in the same transaction.
+4. Transcoder: downloads the original, runs ffmpeg (480p H.264 MP4 + JPEG thumbnail), uploads `media/{videoId}/480p.mp4` and `media/{videoId}/thumb.jpg`, then publishes `VideoTranscoded`. On a bad file it publishes `VideoTranscodingFailed`.
+5. Catalog consumes the event and sets the status to `Ready` or `Failed`.
+6. The frontend plays `/media/{videoId}/480p.mp4`. The gateway proxies it to Azurite, which supports range requests, so seeking works.
+
+Video status: `PendingUpload → Queued → Ready | Failed`
+
+## API
+
+All JSON. 🔒 = needs `Authorization: Bearer <jwt>`.
+
+**Identity**
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/api/auth/register` | `{ email, password, displayName }` | `201` |
+| POST | `/api/auth/login` | `{ email, password }` | `{ accessToken, expiresAt }` |
+| GET 🔒 | `/api/auth/me` | | `{ id, email, displayName }` |
+| GET | `/.well-known/jwks.json` | | public signing key (internal, not routed by the gateway) |
+
+JWT claims: `sub` (user id), `name` (display name), `email`, `iss` = `minitube-identity`, `aud` = `minitube`. Lifetime 1 hour, no refresh tokens in the MVP.
+
+**Catalog**
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST 🔒 | `/api/videos` | `{ title, description }` | `201 { id, uploadUrl, uploadUrlExpiresAt }` |
+| POST 🔒 | `/api/videos/{id}/uploaded` | | `202` (owner only; `409` if not `PendingUpload`) |
+| GET | `/api/videos?page=1&pageSize=20` | | `Ready` videos, newest first |
+| GET | `/api/videos/{id}` | | one video (any status) |
+| GET 🔒 | `/api/me/videos` | | the caller's videos, any status |
+
+Video response:
+```json
+{ "id": "…", "title": "…", "description": "…", "ownerId": "…", "ownerName": "…",
+  "status": "Ready", "error": null, "createdAt": "…",
+  "videoUrl": "/media/{id}/480p.mp4", "thumbnailUrl": "/media/{id}/thumb.jpg" }
+```
+`videoUrl` and `thumbnailUrl` are `null` unless the status is `Ready`.
+
+## Messages
+
+Put these in a small shared `MiniTube.Contracts` project: plain records only, no logic.
+
+```csharp
+public record TranscodeVideo(Guid VideoId, string SourceBlob);                    // command: Catalog → Transcoder
+public record VideoTranscoded(Guid VideoId, string VideoBlob, string ThumbnailBlob, double DurationSeconds); // event
+public record VideoTranscodingFailed(Guid VideoId, string Reason);                  // event
+```
+
+Handlers must be **idempotent**: RabbitMQ delivers at least once, so the same message can arrive twice.
+
+## Storage
+
+| Container | Access | Contents |
+|---|---|---|
+| `uploads` | private, write via SAS only | `{videoId}`: originals |
+| `media` | public read | `{videoId}/480p.mp4`, `{videoId}/thumb.jpg` |
+
+Azurite needs CORS allowing `PUT` from the frontend's origin so the browser can upload. Catalog sets this at startup.
+
+## Decisions
+
+| Decision | Chosen | Alternative considered | Why |
+|---|---|---|---|
+| Local orchestration | Docker Compose | .NET Aspire | Learn networking and configuration by hand; use the standalone Aspire dashboard for traces |
+| Messaging library | Wolverine (MIT) | MassTransit, raw RabbitMQ.Client | MassTransit v9 needs a paid license; Wolverine includes the outbox, retries and sagas |
+| Upload path | Direct to storage (valet key) | Separate Upload service | How real platforms do it; large files never pass through our services |
+| Identity | Our own service (ASP.NET Core Identity + JWT) | Keycloak | See how tokens are issued and validated |
+| Object storage | Azurite | MinIO | MinIO no longer publishes community images; Azurite is Microsoft's official emulator |
+| Frontend | React + TypeScript | Blazor | Practice TypeScript |
