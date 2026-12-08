@@ -10,9 +10,9 @@ Each phase also has a **Learn** line: the microservices idea to understand befor
 - [x] Architecture, contracts and decisions written down (`docs/ARCHITECTURE.md`)
 - [x] `docker-compose.yml` with the infrastructure: Postgres (two databases), RabbitMQ, Azurite, Aspire dashboard
 - [x] `MiniTube.slnx` with empty projects: `src/Gateway`, `src/Identity`, `src/Catalog`, `src/Transcoder`, `src/Contracts`, `src/ServiceDefaults`
-- [ ] `ServiceDefaults`: one extension method `AddServiceDefaults()` that adds OpenTelemetry (traces, metrics, logs → OTLP), health checks at `/health`, and JSON console logging. Every service calls it.
-- [ ] A Dockerfile per service (multi-stage: `sdk` image to build, `aspnet` image to run), added to `docker-compose.yml`
-- [ ] GitHub Actions: `dotnet build` + `dotnet test` on every push
+- [x] `ServiceDefaults`: one extension method `AddServiceDefaults()` that adds OpenTelemetry (traces, metrics, logs → OTLP), health checks at `/health`, and JSON console logging. Every service calls it (plus `MapDefaultEndpoints()` to map `/health`).
+- [x] A Dockerfile per service (multi-stage: `sdk` image to build, `aspnet` image to run), added to `docker-compose.yml`
+- [x] GitHub Actions: `dotnet build` + `dotnet test` on pushes to `main` and on pull requests
 
 **Done when:** `docker compose up --build` starts everything, every service answers `/health`, and the services show up in the Aspire dashboard at http://localhost:18888.
 **Learn:** each service is its own deployable process with its own config, and you only see what's happening through telemetry.

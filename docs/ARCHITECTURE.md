@@ -81,6 +81,26 @@ Handlers must be **idempotent**: RabbitMQ delivers at least once, so the same me
 
 Azurite needs CORS allowing `PUT` from the frontend's origin so the browser can upload. Catalog sets this at startup.
 
+## Local ports
+
+Inside Compose every service listens on `8080`. The host ports are for `curl` and debugging only; the browser talks to the Gateway alone. Running a service from the IDE (`launchSettings.json`) uses the same host port.
+
+| Service | Host port |
+|---|---|
+| Gateway | 8080 |
+| Identity | 5001 |
+| Catalog | 5002 |
+| Transcoder | 5003 |
+| Aspire dashboard UI / OTLP gRPC | 18888 / 4317 |
+| Postgres / RabbitMQ / RabbitMQ UI / Azurite | 5432 / 5672 / 15672 / 10000 |
+
+## Observability and health
+
+Every service calls `AddServiceDefaults()` and `MapDefaultEndpoints()` from `src/ServiceDefaults`:
+- **Logs** go to the console as JSON and to OTLP. **Traces** cover incoming ASP.NET Core requests (except `/health`) and outgoing `HttpClient` calls. **Metrics** cover ASP.NET Core, `HttpClient` and the .NET runtime. Libraries added later (EF Core, Npgsql, Wolverine) add their own instrumentation in the phase that brings them in.
+- Configuration uses the standard OpenTelemetry variables: `OTEL_SERVICE_NAME` (the name in the dashboard) and `OTEL_EXPORTER_OTLP_ENDPOINT` (`http://dashboard:18889` in Compose, `http://localhost:4317` from the IDE). Without an endpoint nothing is exported.
+- **`/health`** means "the process is up" (liveness). A service adds a check for a dependency (Postgres, RabbitMQ, Azurite) in the phase where it starts using that dependency.
+
 ## Decisions
 
 | Decision | Chosen | Alternative considered | Why |
