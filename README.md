@@ -30,5 +30,6 @@ docker compose up --build
 | App | http://localhost:8080 *(from Phase 2)* |
 | Aspire dashboard (logs, traces) | http://localhost:18888 |
 | RabbitMQ UI | http://localhost:15672 (guest / guest) |
+| Service health | http://localhost:8080/health, :5001, :5002, :5003 (Gateway, Identity, Catalog, Transcoder) |
 
-Right now (end of Phase 0's first step) only the infrastructure is defined.
+Right now (Phase 0) the services are empty shells: they start, answer `/health` and send telemetry to the dashboard. See [docs/PLAN.md](docs/PLAN.md) for progress.
