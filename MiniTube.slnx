@@ -19,6 +19,9 @@
     <Project Path="src/Transcoder/MiniTube.Transcoder.csproj" />
   </Folder>
   <Folder Name="/tests/" />
+  <Folder Name="/tests/Catalog.Tests/">
+    <Project Path="tests/Catalog.Tests/MiniTube.Catalog.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/Identity.Tests/">
     <Project Path="tests/Identity.Tests/MiniTube.Identity.Tests.csproj" />
   </Folder>

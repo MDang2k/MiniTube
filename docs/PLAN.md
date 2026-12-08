@@ -38,14 +38,14 @@ Each phase also has a **Learn** line: the microservices idea to understand befor
 **Learn:** a single entry point. The browser knows one origin; the gateway decides which service answers.
 
 ## Phase 3: Catalog service
-- [ ] EF Core on `catalog_db`: `Video` entity with the fields from the video response
-- [ ] JWT validation using Identity's public key; owner id and name copied from the token
-- [ ] `POST /api/videos` returns a SAS upload URL (Azure.Storage.Blobs, write-only, 15 minutes)
-- [ ] `GET /api/videos`, `GET /api/videos/{id}`, `GET /api/me/videos`
-- [ ] Containers `uploads` (private) and `media` (public read) and Azurite CORS created at startup
-- [ ] Integration tests (Testcontainers: Postgres + Azurite)
+- [x] EF Core on `catalog_db`: `Video` entity with the fields from the video response
+- [x] JWT validation using Identity's public key; owner id and name copied from the token
+- [x] `POST /api/videos` returns a SAS upload URL (Azure.Storage.Blobs, write-only, 15 minutes)
+- [x] `GET /api/videos`, `GET /api/videos/{id}`, `GET /api/me/videos`
+- [x] Containers `uploads` (private) and `media` (public read) and Azurite CORS created at startup
+- [x] Integration tests (Testcontainers: Postgres + Azurite)
 
-**Done when:** with curl, you can create a video, `PUT` a file to the returned URL, and see the blob in Azurite.
+**Done when:** with curl (through the gateway at http://localhost:8080), you can create a video, `PUT` a file to the returned URL, and see the blob in Azurite with `dotnet run scripts/list-blobs.cs`.
 **Learn:** database per service, and data copied on purpose (owner name) instead of joined across services.
 
 ## Phase 4: Upload from the browser

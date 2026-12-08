@@ -6,7 +6,7 @@ Whiteboard with the diagram: https://claude.ai/artifact/J4UqnYMb3tRP1eyTb7shKm
 
 | Service | Owns | Talks to |
 |---|---|---|
-| **Gateway** (YARP) | nothing | routes `/api/auth/*` → Identity, `/api/videos/*` → Catalog, `/media/*` → Azurite `media` container, everything else → frontend. Routes live in `src/Gateway/appsettings.json`; each is added in the phase that first needs it (live now: `/api/auth/*`, frontend) |
+| **Gateway** (YARP) | nothing | routes `/api/auth/*` → Identity, `/api/videos/*` and exactly `/api/me/videos` → Catalog, `/media/*` → Azurite `media` container, everything else → frontend. Routes live in `src/Gateway/appsettings.json`; each is added in the phase that first needs it (live now: auth, videos, my videos, frontend) |
 | **Identity** | `identity_db` (users) | nobody. Signs JWTs with an RSA private key and publishes the public key at `/.well-known/jwks.json` |
 | **Catalog** | `catalog_db` (videos) | Azurite (creates SAS upload URLs), RabbitMQ (sends commands, consumes events). Validates JWTs with Identity's public key. |
 | **Transcoder** | nothing (stateless) | RabbitMQ (consumes commands, publishes events), Azurite (reads originals, writes renditions) |
@@ -20,7 +20,7 @@ Rules that make this microservices and not a distributed monolith:
 
 ## Upload flow
 
-1. `POST /api/videos` (Catalog): creates the video row with status `PendingUpload` and returns a write-only SAS URL for `uploads/{videoId}` that expires after 15 minutes.
+1. `POST /api/videos` (Catalog): creates the video row with status `PendingUpload` and returns a write-only SAS URL (the Upload URL) for `uploads/{videoId}` that expires after 15 minutes. One per video; if it expires unused, the video stays `PendingUpload` (no cleanup in the MVP).
 2. The browser `PUT`s the file **directly to Azurite** with that URL. The file never passes through our services.
 3. `POST /api/videos/{id}/uploaded` (Catalog): checks that the blob exists, sets status to `Queued`, and sends `TranscodeVideo` in the same transaction.
 4. Transcoder: downloads the original, runs ffmpeg (480p H.264 MP4 + JPEG thumbnail), uploads `media/{videoId}/480p.mp4` and `media/{videoId}/thumb.jpg`, then publishes `VideoTranscoded`. On a bad file it publishes `VideoTranscodingFailed`.
@@ -51,11 +51,15 @@ Signing key: RSA-2048, created by Identity on first start and saved as PEM at `J
 **Catalog**
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST 🔒 | `/api/videos` | `{ title, description }` | `201 { id, uploadUrl, uploadUrlExpiresAt }` |
-| POST 🔒 | `/api/videos/{id}/uploaded` | | `202` (owner only; `409` if not `PendingUpload`) |
-| GET | `/api/videos?page=1&pageSize=20` | | `Ready` videos, newest first |
-| GET | `/api/videos/{id}` | | one video (any status) |
-| GET 🔒 | `/api/me/videos` | | the caller's videos, any status |
+| POST 🔒 | `/api/videos` | `{ title, description }` | `201 { id, uploadUrl, uploadUrlExpiresAt }`, `Location: /api/videos/{id}`; `400` validation problem |
+| POST 🔒 | `/api/videos/{id}/uploaded` | | `202` (owner only; `409` if not `PendingUpload`) *(Phase 4)* |
+| GET | `/api/videos?page=1&pageSize=20` | | page of `Ready` videos, newest first |
+| GET | `/api/videos/{id}` | | one video: `Ready` for anyone; any other status for its owner only, `404` for everyone else |
+| GET 🔒 | `/api/me/videos?page=1&pageSize=20` | | page of the caller's videos, any status, newest first |
+
+Rules: title 1–100 characters after trimming; description optional, up to 5,000. `page` ≥ 1, `pageSize` 1–50 (default 20); out of range → `400`. Owner id and name are copied from the token's `sub` and `name` when the video is created.
+
+Page response: `{ "items": [video, …], "page": 1, "pageSize": 20, "totalCount": 42 }`
 
 Video response:
 ```json
@@ -90,7 +94,11 @@ Handlers must be **idempotent**: RabbitMQ delivers at least once, so the same me
 | `uploads` | private, write via SAS only | `{videoId}`: originals |
 | `media` | public read | `{videoId}/480p.mp4`, `{videoId}/thumb.jpg` |
 
-Azurite needs CORS allowing `PUT` from the frontend's origin so the browser can upload. Catalog sets this at startup.
+Catalog creates both containers at startup, plus a CORS rule allowing `PUT` from `http://localhost:8080` and `http://localhost:5173` (`Storage:CorsOrigins`), so the browser can upload straight to storage.
+
+Upload URL: a SAS with only Create + Write on `uploads/{videoId}`, valid 15 minutes, no start time (avoids clock-skew failures). Catalog signs it with its own storage client (`http://azurite:10000` inside Compose) and swaps the host for `Storage:PublicBlobEndpoint` (`http://localhost:10000/devstoreaccount1`), the address the browser can reach. The signature covers account, container and blob name, not the host, so it stays valid.
+
+To look inside Azurite: `dotnet run scripts/list-blobs.cs`.
 
 ## Local ports
 

@@ -9,7 +9,10 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "OTEL_SERVICE_NAME": "catalog",
-        "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317"
+        "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
+        "ConnectionStrings__CatalogDb": "Host=localhost;Database=catalog_db;Username=minitube;Password=minitube",
+        "ConnectionStrings__Blobs": "UseDevelopmentStorage=true",
+        "Jwt__Authority": "http://localhost:5001"
       }
     }
   }
