@@ -9,7 +9,9 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "OTEL_SERVICE_NAME": "gateway",
-        "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317"
+        "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
+        "ReverseProxy__Clusters__identity__Destinations__identity__Address": "http://localhost:5001",
+        "ReverseProxy__Clusters__frontend__Destinations__frontend__Address": "http://localhost:5173"
       }
     }
   }

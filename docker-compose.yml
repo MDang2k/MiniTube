@@ -11,7 +11,10 @@ services:
   gateway:
     build: { context: ., dockerfile: src/Gateway/Dockerfile }
     environment: { <<: *dotnet-env, OTEL_SERVICE_NAME: gateway }
-    ports: ["8080:8080"]
+    ports: ["8080:8080"]   # the app: the only port the browser needs
+
+  frontend:   # static React build served by nginx; reached only through the gateway
+    build: ./frontend
 
   identity:
     build: { context: ., dockerfile: src/Identity/Dockerfile }

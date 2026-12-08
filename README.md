@@ -19,7 +19,7 @@ browser ──► Gateway (YARP) ──► Identity ──► identity_db
 
 ## Running
 
-Needs Docker, the .NET 10 SDK and Node 22+.
+Needs Docker, the .NET 10 SDK and Node 24 (LTS).
 
 ```bash
 docker compose up --build
@@ -27,9 +27,11 @@ docker compose up --build
 
 | What | URL |
 |---|---|
-| App | http://localhost:8080 *(from Phase 2)* |
+| App | http://localhost:8080 |
 | Aspire dashboard (logs, traces) | http://localhost:18888 |
 | RabbitMQ UI | http://localhost:15672 (guest / guest) |
 | Service health | http://localhost:8080/health, :5001, :5002, :5003 (Gateway, Identity, Catalog, Transcoder) |
 
-Right now (Phase 0) the services are empty shells: they start, answer `/health` and send telemetry to the dashboard. See [docs/PLAN.md](docs/PLAN.md) for progress.
+Right now (Phase 2) you can register, log in and see your name at http://localhost:8080. Videos come in the next phases; see [docs/PLAN.md](docs/PLAN.md) for progress.
+
+Frontend with hot reload: start the stack, then `cd frontend && npm install && npm run dev` and open http://localhost:5173 (Vite sends `/api` to the gateway).
