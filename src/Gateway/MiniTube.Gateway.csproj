@@ -4,4 +4,8 @@
     <ProjectReference Include="..\ServiceDefaults\MiniTube.ServiceDefaults.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Yarp.ReverseProxy" />
+  </ItemGroup>
+
 </Project>

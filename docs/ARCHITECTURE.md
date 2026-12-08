@@ -6,11 +6,11 @@ Whiteboard with the diagram: https://claude.ai/artifact/J4UqnYMb3tRP1eyTb7shKm
 
 | Service | Owns | Talks to |
 |---|---|---|
-| **Gateway** (YARP) | nothing | routes `/api/auth/*` → Identity, `/api/videos/*` → Catalog, `/media/*` → Azurite `media` container, everything else → frontend |
+| **Gateway** (YARP) | nothing | routes `/api/auth/*` → Identity, `/api/videos/*` → Catalog, `/media/*` → Azurite `media` container, everything else → frontend. Routes live in `src/Gateway/appsettings.json`; each is added in the phase that first needs it (live now: `/api/auth/*`, frontend) |
 | **Identity** | `identity_db` (users) | nobody. Signs JWTs with an RSA private key and publishes the public key at `/.well-known/jwks.json` |
 | **Catalog** | `catalog_db` (videos) | Azurite (creates SAS upload URLs), RabbitMQ (sends commands, consumes events). Validates JWTs with Identity's public key. |
 | **Transcoder** | nothing (stateless) | RabbitMQ (consumes commands, publishes events), Azurite (reads originals, writes renditions) |
-| **Frontend** | nothing | only the gateway |
+| **Frontend** | nothing | only the gateway (static React build served by nginx; in dev, Vite proxies `/api` to the gateway) |
 
 Rules that make this microservices and not a distributed monolith:
 - A service reads and writes **only its own database**. No shared tables, no cross-database queries.
@@ -64,6 +64,12 @@ Video response:
   "videoUrl": "/media/{id}/480p.mp4", "thumbnailUrl": "/media/{id}/thumb.jpg" }
 ```
 `videoUrl` and `thumbnailUrl` are `null` unless the status is `Ready`.
+
+### Tokens in the browser
+
+The frontend keeps `{ accessToken, expiresAt }` in memory and copies it to `sessionStorage`: a refresh keeps you logged in, closing the tab logs you out. Every API call sends `Authorization: Bearer …`. A `401` while logged in clears the token and goes to `/login`.
+
+Trade-off: JavaScript can read `sessionStorage`, so an XSS bug could steal the token. An `HttpOnly` cookie would hide it from scripts, but needs CSRF protection and Identity issuing cookies. Accepted for this learning project; revisit if MiniTube ever handles real users.
 
 ## Messages
 

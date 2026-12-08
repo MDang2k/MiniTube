@@ -28,11 +28,11 @@ Each phase also has a **Learn** line: the microservices idea to understand befor
 **Learn:** asymmetric signing. Identity holds the private key; everyone else only needs the public key, so nobody calls Identity per request.
 
 ## Phase 2: Gateway + frontend shell
-- [ ] YARP routes from `ARCHITECTURE.md`, configured in `appsettings.json`
-- [ ] `frontend/`: Vite `react-ts` template, `strict: true`, React Router, TanStack Query
-- [ ] Hand-written API types (`src/api/types.ts`) and one small typed `fetch` wrapper that adds the token
-- [ ] Register and login pages; keep the token in memory + `sessionStorage`; a "logged in as …" header
-- [ ] Frontend container (build with Node, serve the static files with nginx) behind the gateway
+- [x] YARP routes from `ARCHITECTURE.md`, configured in `appsettings.json` (`/api/auth/*` and the frontend now; the others arrive with their services)
+- [x] `frontend/`: Vite `react-ts` template, `strict: true`, React Router, TanStack Query
+- [x] Hand-written API types (`src/api/types.ts`) and one small typed `fetch` wrapper that adds the token
+- [x] Register and login pages; keep the token in memory + `sessionStorage`; a "logged in as …" header
+- [x] Frontend container (build with Node, serve the static files with nginx) behind the gateway
 
 **Done when:** http://localhost:8080 shows the app, and you can register, log in and see your name.
 **Learn:** a single entry point. The browser knows one origin; the gateway decides which service answers.
