@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Catalog/">
+    <Project Path="src/Catalog/MiniTube.Catalog.csproj" />
+  </Folder>
+  <Folder Name="/src/Contracts/">
+    <Project Path="src/Contracts/MiniTube.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Gateway/">
+    <Project Path="src/Gateway/MiniTube.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/src/Identity/">
+    <Project Path="src/Identity/MiniTube.Identity.csproj" />
+  </Folder>
+  <Folder Name="/src/ServiceDefaults/">
+    <Project Path="src/ServiceDefaults/MiniTube.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/Transcoder/">
+    <Project Path="src/Transcoder/MiniTube.Transcoder.csproj" />
+  </Folder>
+</Solution>

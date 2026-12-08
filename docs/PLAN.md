@@ -9,7 +9,7 @@ Each phase also has a **Learn** line: the microservices idea to understand befor
 ## Phase 0: Foundations
 - [x] Architecture, contracts and decisions written down (`docs/ARCHITECTURE.md`)
 - [x] `docker-compose.yml` with the infrastructure: Postgres (two databases), RabbitMQ, Azurite, Aspire dashboard
-- [ ] `MiniTube.sln` with empty projects: `src/Gateway`, `src/Identity`, `src/Catalog`, `src/Transcoder`, `src/Contracts`, `src/ServiceDefaults`
+- [x] `MiniTube.slnx` with empty projects: `src/Gateway`, `src/Identity`, `src/Catalog`, `src/Transcoder`, `src/Contracts`, `src/ServiceDefaults`
 - [ ] `ServiceDefaults`: one extension method `AddServiceDefaults()` that adds OpenTelemetry (traces, metrics, logs → OTLP), health checks at `/health`, and JSON console logging. Every service calls it.
 - [ ] A Dockerfile per service (multi-stage: `sdk` image to build, `aspnet` image to run), added to `docker-compose.yml`
 - [ ] GitHub Actions: `dotnet build` + `dotnet test` on every push
