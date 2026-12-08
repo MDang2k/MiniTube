@@ -17,6 +17,9 @@ RUN dotnet publish src/Identity/MiniTube.Identity.csproj -c Release -o /app --no
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
+# The signing key lives in /keys (a Compose volume). A new named volume copies this folder's owner,
+# so the non-root app user can write the key there on first start.
+RUN mkdir /keys && chown $APP_UID /keys
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "MiniTube.Identity.dll"]

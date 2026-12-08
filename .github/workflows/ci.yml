@@ -16,4 +16,4 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build MiniTube.slnx
       # Testcontainers tests (from Phase 1) need Docker, which ubuntu-latest runners have.
-      - run: dotnet test MiniTube.slnx --no-build
+      - run: dotnet test --solution MiniTube.slnx --no-build

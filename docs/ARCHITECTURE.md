@@ -36,12 +36,17 @@ All JSON. 🔒 = needs `Authorization: Bearer <jwt>`.
 **Identity**
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST | `/api/auth/register` | `{ email, password, displayName }` | `201` |
-| POST | `/api/auth/login` | `{ email, password }` | `{ accessToken, expiresAt }` |
-| GET 🔒 | `/api/auth/me` | | `{ id, email, displayName }` |
+| POST | `/api/auth/register` | `{ email, password, displayName }` | `201`; `400` validation problem; `409` email taken |
+| POST | `/api/auth/login` | `{ email, password }` | `{ accessToken, expiresAt }`; `401` for unknown email, wrong password or locked account (same response for all three) |
+| GET 🔒 | `/api/auth/me` | | `{ id, email, displayName }`; `401` if the user no longer exists |
+| GET | `/.well-known/openid-configuration` | | `{ issuer, jwks_uri }` (internal, not routed by the gateway) |
 | GET | `/.well-known/jwks.json` | | public signing key (internal, not routed by the gateway) |
 
-JWT claims: `sub` (user id), `name` (display name), `email`, `iss` = `minitube-identity`, `aud` = `minitube`. Lifetime 1 hour, no refresh tokens in the MVP.
+Rules: email unique (case-insensitive), not confirmed. Password at least 8 characters, no character-class rules. Display name 1–50 characters after trimming, not unique, can't be changed in the MVP. 5 failed logins lock the account for 5 minutes.
+
+JWT: `RS256`, `kid` in the header. Claims `sub` (user id, a GUID v7), `name` (display name), `email`, `iss` = `minitube-identity` (a name, not a URL, so the token is the same whether it came through the gateway or not), `aud` = `minitube`, `iat`, `nbf`, `exp`, `jti`. Lifetime 1 hour, no refresh tokens in the MVP.
+
+Signing key: RSA-2048, created by Identity on first start and saved as PEM at `Jwt:KeyPath` (Compose: the `identity-keys` volume; IDE: `src/Identity/keys/`, git-ignored). `kid` is the key's RFC 7638 thumbprint. No rotation in the MVP. Identity validates its own tokens (for `/me`) with the key in memory; other services use `AddJwtBearer` with `Authority = http://identity:8080` and fetch the public key once.
 
 **Catalog**
 | Method | Path | Body | Returns |
