@@ -18,13 +18,13 @@ Each phase also has a **Learn** line: the microservices idea to understand befor
 **Learn:** each service is its own deployable process with its own config, and you only see what's happening through telemetry.
 
 ## Phase 1: Identity service
-- [ ] ASP.NET Core Identity with EF Core on `identity_db`; migrations applied at startup
-- [ ] `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
-- [ ] JWTs signed with an RSA key (dev key from a mounted file or generated on first run and saved to a volume)
-- [ ] `/.well-known/openid-configuration` and `/.well-known/jwks.json`, so other services can use the standard `AddJwtBearer` with `Authority = http://identity:8080`
-- [ ] Integration tests with Testcontainers (real Postgres): register → login → `/me`
+- [x] ASP.NET Core Identity with EF Core on `identity_db`; migrations applied at startup
+- [x] `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
+- [x] JWTs signed with an RSA key (generated on first run and saved to a volume)
+- [x] `/.well-known/openid-configuration` and `/.well-known/jwks.json`, so other services can use the standard `AddJwtBearer` with `Authority = http://identity:8080`
+- [x] Integration tests with Testcontainers (real Postgres): register → login → `/me`, plus 409, 401 and JWKS-only validation
 
-**Done when:** you can register and log in with curl, and paste the token into jwt.io to see the claims.
+**Done when:** you can register and log in with curl against Identity directly (http://localhost:5001; the gateway routes it from Phase 2), and paste the token into jwt.io to see the claims.
 **Learn:** asymmetric signing. Identity holds the private key; everyone else only needs the public key, so nobody calls Identity per request.
 
 ## Phase 2: Gateway + frontend shell

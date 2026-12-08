@@ -15,8 +15,15 @@ services:
 
   identity:
     build: { context: ., dockerfile: src/Identity/Dockerfile }
-    environment: { <<: *dotnet-env, OTEL_SERVICE_NAME: identity }
+    environment:
+      <<: *dotnet-env
+      OTEL_SERVICE_NAME: identity
+      ConnectionStrings__IdentityDb: Host=postgres;Database=identity_db;Username=minitube;Password=minitube
+      Jwt__KeyPath: /keys/signing-key.pem
+    volumes: [identity-keys:/keys]   # the signing key survives container rebuilds
     ports: ["5001:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }   # migrations run at startup
 
   catalog:
     build: { context: ., dockerfile: src/Catalog/Dockerfile }
@@ -70,5 +77,6 @@ services:
       - "4317:18889"    # OTLP gRPC; inside Compose, services send to http://dashboard:18889
 
 volumes:
+  identity-keys:
   postgres-data:
   azurite-data:

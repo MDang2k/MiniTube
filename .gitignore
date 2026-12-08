@@ -14,3 +14,6 @@ dist/
 # Misc
 .env
 .DS_Store
+
+# Dev signing keys (Identity creates one on first run)
+keys/

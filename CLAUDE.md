@@ -20,7 +20,8 @@ A small YouTube-style app built to **learn microservices** (.NET) and **TypeScri
 ## Commands
 - `docker compose up --build`: everything. App at http://localhost:8080, dashboard http://localhost:18888, RabbitMQ http://localhost:15672
 - `docker compose up postgres rabbitmq azurite dashboard`: only the infrastructure, to run a service from the IDE
-- `dotnet test`: needs Docker running (Testcontainers)
+- `dotnet test`: needs Docker running (Testcontainers). Uses Microsoft.Testing.Platform (opted in via `global.json`)
+- `dotnet ef migrations add <Name> --project src/<Service>`: `dotnet-ef` is a local tool (`dotnet tool restore` once)
 - `cd frontend && npm run dev`: frontend with hot reload
 
 ## Agent skills
