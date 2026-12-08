@@ -38,7 +38,11 @@ public static class ServiceDefaultsExtensions
             .WithTracing(tracing => tracing
                 .AddAspNetCoreInstrumentation(options =>
                     options.Filter = context => !context.Request.Path.StartsWithSegments(HealthPath))
-                .AddHttpClientInstrumentation());
+                .AddHttpClientInstrumentation()
+                .AddSource("Azure.*")); // Azure SDK spans (Blob storage); nothing in services that don't use it
+
+        // The Azure SDK only emits those spans when this switch is on.
+        AppContext.SetSwitch("Azure.Experimental.EnableActivitySource", true);
 
         // Export only when an endpoint is configured, so a bare `dotnet run` doesn't try to reach a dashboard.
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))

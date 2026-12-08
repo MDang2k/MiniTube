@@ -30,8 +30,17 @@ services:
 
   catalog:
     build: { context: ., dockerfile: src/Catalog/Dockerfile }
-    environment: { <<: *dotnet-env, OTEL_SERVICE_NAME: catalog }
+    environment:
+      <<: *dotnet-env
+      OTEL_SERVICE_NAME: catalog
+      ConnectionStrings__CatalogDb: Host=postgres;Database=catalog_db;Username=minitube;Password=minitube
+      # Azurite's well-known development account key (public, the same in every Azurite install).
+      ConnectionStrings__Blobs: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;
+      Jwt__Authority: http://identity:8080   # public keys are fetched from here once, then cached
     ports: ["5002:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }   # migrations run at startup
+      azurite: { condition: service_started }    # containers and CORS are created at startup
 
   transcoder:
     build: { context: ., dockerfile: src/Transcoder/Dockerfile }
@@ -66,7 +75,7 @@ services:
 
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite
-    command: azurite-blob --blobHost 0.0.0.0 --loose
+    command: azurite-blob --blobHost 0.0.0.0 --loose --skipApiVersionCheck   # the Blob SDK can be newer than the emulator
     ports: ["10000:10000"]
     volumes: [azurite-data:/data]
 
